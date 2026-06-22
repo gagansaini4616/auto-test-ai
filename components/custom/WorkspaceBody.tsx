@@ -1,18 +1,34 @@
 "use client";
 
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import Image from "next/image";
 import { UserDetailContext } from "@/context/UserDetailContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card"; 
 import EmptyWorkspace from "./EmptyWorkspace";
+import axios from "axios";
+//import { cookies } from "next/headers";
+ function WorkspaceBody() {
 
-function WorkspaceBody() {
+ 
   const { userDetail } = useContext(UserDetailContext);
+  const [token, setToken] = useState('');
+  
+  const onAddRepo = async () => {
+    window.location.href = '/api/github';
+    
+  }
+  useEffect(() => {
+    GetGithubUserToken();
+  })
+  const GetGithubUserToken = async () => {
+    const result = await axios.get('/api/github/token');
+    console.log("Token fetched successfully:", result.data);
+    setToken(result.data.token);
+  }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      {/* Header */}
+    <div className="p-6 max-w-6xl mx-auto">      
       <div className="flex justify-between items-center mb-8">
         <h2 className="text-3xl font-bold tracking-tight">Workspace</h2>
         <div className="text-sm font-medium bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 px-3 py-1.5 rounded-full border border-blue-100 dark:border-blue-900">
@@ -20,7 +36,6 @@ function WorkspaceBody() {
         </div>
       </div>
 
-      {/* Cards Container */}
       <div className="grid gap-6">
         
         {/* GitHub Integration Card */}
@@ -37,7 +52,14 @@ function WorkspaceBody() {
               Connect Github & Add Repository
             </h2>
           </div>
-          <Button className="w-full sm:w-auto cursor-pointer">Connect</Button>
+          
+          {/* onClick moved directly to the Button */}
+          <Button 
+            className="w-full sm:w-auto cursor-pointer" 
+            onClick={onAddRepo}
+          >
+            Connect
+          </Button>
         </Card>
 
         {/* Workspace Content Card */}
