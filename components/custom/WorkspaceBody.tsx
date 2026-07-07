@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card"; 
 import EmptyWorkspace from "./EmptyWorkspace";
 import axios from "axios";
-//import { cookies } from "next/headers";
+import RepoDialog from "./RepoDialog";
  function WorkspaceBody() {
 
  
@@ -19,12 +19,18 @@ import axios from "axios";
     
   }
   useEffect(() => {
-    GetGithubUserToken();
-  })
+    GetGithubUserToken(); 
+  }, [])
+
+
   const GetGithubUserToken = async () => {
-    const result = await axios.get('/api/github/token');
-    console.log("Token fetched successfully:", result.data);
-    setToken(result.data.token);
+    try {
+      const result = await axios.get('/api/github/token');
+      console.log("Token fetched successfully:", result.data);
+      setToken(result.data.token);
+    } catch (error) {
+      console.log("No token found. User must authenticate first.");
+    }
   }
 
   return (
@@ -53,18 +59,15 @@ import axios from "axios";
             </h2>
           </div>
           
-          {/* onClick moved directly to the Button */}
-          <Button 
-            className="w-full sm:w-auto cursor-pointer" 
-            onClick={onAddRepo}
-          >
-            Connect
-          </Button>
+          <div>
+            {!token? <Button onClick={onAddRepo}>Setup</Button>
+            :<RepoDialog/>}
+          </div>
+          
         </Card>
 
-        {/* Workspace Content Card */}
-        <Card>
-          <CardContent className="pt-6">
+        <Card className="mt-10">
+          <CardContent >
             <EmptyWorkspace />
           </CardContent>
         </Card>

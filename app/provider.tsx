@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import { useUser } from '@clerk/nextjs';
-import { UserDetailContext } from '@/context/UserDetailContext';
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import { useUser } from "@clerk/nextjs";
+import { UserDetailContext } from "@/context/UserDetailContext";
 
 export default function Provider({
   children,
@@ -11,7 +11,7 @@ export default function Provider({
   children: React.ReactNode;
 }>) {
   const { user } = useUser();
-  const [userDetail, setUserDetail] = useState<any>()
+  const [userDetail, setUserDetail] = useState<any>();
 
   useEffect(() => {
     if (user) {
@@ -21,16 +21,19 @@ export default function Provider({
 
   const CreateNewUser = async () => {
     try {
-      const result = await axios.post('/api/users');
+      const result = await axios.post("/api/users", {
+        userName: user?.fullName,
+        userEmail: user?.primaryEmailAddress?.emailAddress,
+      });
       console.log("User synced successfully:", result.data);
       setUserDetail(result.data?.user);
     } catch (error) {
       console.error("Failed to sync user to database:", error);
     }
-  }
+  };
 
   return (
-    <UserDetailContext.Provider value={{userDetail, setUserDetail}}>
+    <UserDetailContext.Provider value={{ userDetail, setUserDetail }}>
       {children}
     </UserDetailContext.Provider>
   );
