@@ -1,11 +1,11 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { getValidGithubToken } from "@/lib/github-token";
 
-const MAX_PAGES = 20; 
+const MAX_PAGES = 20;
 
 export async function GET() {
-    const cookieStore = await cookies();
-    const token = cookieStore.get('gh_token')?.value;
+    const token = await getValidGithubToken();
 
     if (!token) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -22,7 +22,7 @@ export async function GET() {
                     'Accept': 'application/vnd.github.v3+json',
                     'User-Agent': 'your-app-name',
                 },
-                cache: 'no-store', 
+                cache: 'no-store',
             });
 
             if (!res.ok) {
@@ -32,16 +32,9 @@ export async function GET() {
 
             const repos = await res.json();
 
-            if (!Array.isArray(repos) || repos.length === 0) {
-                break;
-            }
-
+            if (!Array.isArray(repos) || repos.length === 0) break;
             allRepo.push(...repos);
-
-            if (repos.length < 100) {
-                break;
-            }
-
+            if (repos.length < 100) break;
             page++;
         }
 
@@ -58,7 +51,15 @@ export async function GET() {
             owner: r.owner.login
         }));
 
-        return NextResponse.json(formattedRepos);
+        const response = NextResponse.json(formattedRepos);
+        response.cookies.set('gh_token', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            maxAge: 60 * 60 * 8,
+            path: '/',
+            sameSite: 'lax'
+        });
+        return response;
 
     } catch (error) {
         console.error("Error fetching repositories:", error);

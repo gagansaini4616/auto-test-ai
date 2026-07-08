@@ -19,7 +19,11 @@ export const repositories = pgTable("repositories", {
   description: text("description").notNull(),
   updated_at: timestamp("updated_at").notNull(),
   owner: text("owner").notNull(),
+  language: text("language"),
+  default_branch: text("default_branch"),
   })
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+export type Repository = typeof repositories.$inferSelect;
+export type NewRepository = typeof repositories.$inferInsert;

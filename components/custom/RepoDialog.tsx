@@ -12,11 +12,10 @@ import {
 import { DialogClose } from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
 import axios from "axios";
-// ✅ FIX 3: Fixed the import path to match your other Shadcn components
 import { Input } from "@/components/ui/input"; 
 import { UserDetailContext } from "@/context/UserDetailContext";
 
-type Repo = {
+export type Repo = {
   id: number;
   name: string;
   full_name: string;
@@ -32,14 +31,17 @@ type Repo = {
   };
 };
 
-function RepoDialog() {
+type RepoDialogProps = {
+  onRepoAdded?: () => void;
+};
+
+function RepoDialog({ onRepoAdded }: RepoDialogProps) {
   const [open, setOpen] = useState(false);
   const [repoList, setrepoList] = useState<Repo[]>([]);
   const [selectedRepo, setselectedRepo] = useState<Repo | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // ✅ FIX 1: Safely extract context so it doesn't crash if undefined
   const context = useContext(UserDetailContext);
   const userDetail = context?.userDetail; 
 
@@ -59,7 +61,6 @@ function RepoDialog() {
     }
   };
 
-  // ✅ FIX 2: Added optional chaining (?) so it won't crash on undefined names
   const filteredRepos = (repoList ?? []).filter((repo) =>
     repo?.name?.toLowerCase().includes(searchQuery?.toLowerCase() || "")
   );
@@ -74,7 +75,7 @@ function RepoDialog() {
 
     setSaving(true);
     try {
-      const result = await axios.post("/api/repositories", {
+      const result = await axios.post("/api/user-repo", {
         repoId: selectedRepo.id,
         userId: userDetail.id,
         name: selectedRepo.name,
@@ -83,6 +84,8 @@ function RepoDialog() {
         html_url: selectedRepo.html_url,
         description: selectedRepo.description,
         updated_at: selectedRepo.updated_at,
+        language: selectedRepo.language,
+        default_branch: selectedRepo.default_branch,
         owner: selectedRepo.owner,
       });
       console.log("Repo saved:", result.data);

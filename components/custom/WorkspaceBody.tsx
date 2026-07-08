@@ -8,20 +8,41 @@ import { Card, CardContent } from "@/components/ui/card";
 import EmptyWorkspace from "./EmptyWorkspace";
 import axios from "axios";
 import RepoDialog from "./RepoDialog";
- function WorkspaceBody() {
+import { useRouter } from "next/navigation";
+import UserRepoList from "./UserRepoList";
 
- 
+export type UserRepo = {
+  id: number;
+  name: string;
+  repoId: number;
+  fullName: string;
+  private: boolean;
+  htmlUrl: string;
+  description: string;
+  userId: number;
+  language: string;
+  updatedAt: string;
+  defaultBranch: string;
+};
+
+function WorkspaceBody() {
+
   const { userDetail } = useContext(UserDetailContext);
   const [token, setToken] = useState('');
-  
+  const router = useRouter();
+  const [userRepoList, setUserRepoList] = useState<UserRepo[]>([]);
+
   const onAddRepo = async () => {
     window.location.href = '/api/github';
-    
   }
+
   useEffect(() => {
-    GetGithubUserToken(); 
+    GetGithubUserToken();
   }, [])
 
+  useEffect(() => {
+    userDetail?.id && GetUserAddedRepoList();
+  }, [userDetail])
 
   const GetGithubUserToken = async () => {
     try {
@@ -33,6 +54,17 @@ import RepoDialog from "./RepoDialog";
     }
   }
 
+  const GetUserAddedRepoList = async () => {
+    try {
+      const result = await axios.get("/api/user-repo?userId=" + userDetail?.id);
+      console.log("Repo list fetched successfully:", result.data);
+      console.log("Is array?", Array.isArray(result.data), "Length:", result.data?.length);
+      setUserRepoList(result.data);
+    } catch (error) {
+      console.log("No repo list found. User must authenticate first.");
+    }
+}
+
   return (
     <div className="p-6 max-w-6xl mx-auto">      
       <div className="flex justify-between items-center mb-8">
@@ -43,7 +75,7 @@ import RepoDialog from "./RepoDialog";
       </div>
 
       <div className="grid gap-6">
-        
+
         {/* GitHub Integration Card */}
         <Card className="flex flex-col sm:flex-row justify-between items-center p-6">
           <div className="flex items-center gap-4 mb-4 sm:mb-0">
@@ -58,20 +90,22 @@ import RepoDialog from "./RepoDialog";
               Connect Github & Add Repository
             </h2>
           </div>
-          
+
           <div>
-            {!token? <Button onClick={onAddRepo}>Setup</Button>
-            :<RepoDialog/>}
+            {!token ? <Button onClick={onAddRepo}>Setup</Button>
+              : <RepoDialog onRepoAdded={() => GetUserAddedRepoList()} />}
           </div>
-          
+
         </Card>
 
         <Card className="mt-10">
-          <CardContent >
-            <EmptyWorkspace />
+          <CardContent>
+            {userRepoList.length === 0
+              ? <EmptyWorkspace />
+              : <UserRepoList repoList={userRepoList} />}
           </CardContent>
         </Card>
-        
+
       </div>
     </div>
   );
