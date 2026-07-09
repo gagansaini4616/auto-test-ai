@@ -1,18 +1,39 @@
-import React from "react";
+"use client";
+
+import React, { useContext, useState } from "react";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
 import Image from "next/image";
-import { ListChecks, CheckCircle2, XCircle, Clock } from "lucide-react";
+import axios from "axios";
+import { ListChecks, CheckCircle2, XCircle, TrendingUp, Sparkles, Loader2Icon } from "lucide-react";
+import { UserDetailContext } from "@/context/UserDetailContext";
+import TestCaseList from "./TestCaseList";
 
 type StatusCardProps = {
   title: string;
   value: string | number;
   icon: React.ReactNode;
   bgColor: string;
+};
+
+export type TestCase = {
+  id: number;
+  title: string;
+  description: string;
+  type: string;
+  priority: string;
+  repoId: number;
+  targetFiles: string[];
+  expectedResult: string;
+  repoName: string;
+  repoOwner: string;
+  targetRoute: string;
+  status: string;
 };
 
 function StatusCard({ title, value, icon, bgColor }: StatusCardProps) {
@@ -30,22 +51,87 @@ function StatusCard({ title, value, icon, bgColor }: StatusCardProps) {
 }
 
 type UserRepoListProps = {
-  repoList: any[]; // raw API rows use snake_case keys
+  repoList: any[];
 };
 
 function UserRepoList({ repoList }: UserRepoListProps) {
+  const { userDetail } = useContext(UserDetailContext);
+  const [generatingId, setGeneratingId] = useState<number | null>(null);
+  const [loading, setloading] = useState(false);
+  const [testCases, settestCases] = useState<TestCase[]>([]);
+  const [activeRepoId, setActiveRepoId] = useState<number | null>(null);
+
+  const GetTestCases = async (repoId: number) => {
+    setloading(true);
+    settestCases([]);
+    try {
+      const result = await axios.get(`/api/test-cases?repoId=${repoId}`);
+      console.log("Test cases fetched successfully:", result.data);
+      settestCases(result.data);
+    } catch (error) {
+      console.error("Failed to fetch test cases:", error);
+    } finally {
+      setloading(false);
+    }
+  };
+
+  const onGenerateTestCases = async (repo: any) => {
+    if (!userDetail?.id) return;
+
+    setGeneratingId(repo.id);
+    try {
+      const tokenResult = await axios.get("/api/github/token");
+      const githubToken = tokenResult.data?.token;
+
+      if (!githubToken) {
+        console.log("No GitHub token available");
+        return;
+      }
+
+      const result = await axios.post("/api/generate-test-cases", {
+        userId: userDetail.id,
+        repoId: repo.repoId,
+        owner: repo.owner,
+        repo: repo.name,
+        branch: repo.default_branch || "main",
+        githubToken,
+      });
+
+      console.log("Test cases generated:", result.data);
+      await GetTestCases(repo.repoId);
+    } catch (error: any) {
+      console.log("Failed to generate test cases:", error.response?.data || error.message);
+    } finally {
+      setGeneratingId(null);
+    }
+  };
+
+  const onAccordionChange = (value: string) => {
+    if (!value) {
+      setActiveRepoId(null);
+      settestCases([]);
+      return;
+    }
+    const repoId = Number(value);
+    setActiveRepoId(repoId);
+    GetTestCases(repoId);
+  };
+
   return (
     <div className="mt-10">
       <h2 className="my-3">REPOSITORIES</h2>
-      <Accordion type="single" collapsible>
+      <Accordion type="single" collapsible onValueChange={onAccordionChange} className="space-y-3">
         {repoList.map((repo, index) => {
-          const totalTests = 0;
-          const passedTests = 0;
-          const failedTests = 0;
-          const pendingTests = 0;
+          const isActive = activeRepoId === repo.repoId;
+          const relevantTestCases = isActive ? testCases : [];
+
+          const totalTests = relevantTestCases.length;
+          const passedTests = relevantTestCases.filter((t) => t.status === "passed").length;
+          const failedTests = relevantTestCases.filter((t) => t.status === "failed").length;
+          const passRate = totalTests === 0 ? 0 : Math.round((passedTests / totalTests) * 100);
 
           return (
-            <AccordionItem value={`repo-${index}`} key={repo.id}>
+            <AccordionItem value={repo.repoId.toString()} key={repo.id} className="border px-5 rounded-lg mb-3">
               <AccordionTrigger>
                 <div className="flex items-center gap-5">
                   <Image src={'/github.png'} alt='github' width={30} height={30} />
@@ -79,12 +165,38 @@ function UserRepoList({ repoList }: UserRepoListProps) {
                       bgColor="bg-red-50"
                     />
                     <StatusCard
-                      title="Pending"
-                      value={pendingTests}
-                      icon={<Clock className="h-5 w-5 text-yellow-600" />}
-                      bgColor="bg-yellow-50"
+                      title="Pass Rate"
+                      value={`${passRate}%`}
+                      icon={<TrendingUp className="h-5 w-5 text-purple-600" />}
+                      bgColor="bg-purple-50"
                     />
                   </div>
+
+                  {loading && isActive ? (
+                    <h2 className="flex items-center gap-2">
+                      <Loader2Icon className="animate-spin h-4 w-4" /> Please Wait...
+                    </h2>
+                  ) : relevantTestCases.length > 0 ? (
+                    <TestCaseList testCases={relevantTestCases} onReload={(repoId: number) => GetTestCases(repoId)} />
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border rounded-xl p-4 bg-gray-50">
+                      <div>
+                        <h3 className="font-medium">Generate AI Test Cases</h3>
+                        <p className="text-sm text-gray-500 mt-1">
+                          Analyze this repository and generate automated test cases using AI.
+                        </p>
+                      </div>
+
+                      <Button
+                        className="gap-2"
+                        disabled={generatingId === repo.id}
+                        onClick={() => onGenerateTestCases(repo)}
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        {generatingId === repo.id ? "Generating..." : "Generate Test Cases"}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </AccordionContent>
             </AccordionItem>
