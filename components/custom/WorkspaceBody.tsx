@@ -15,14 +15,17 @@ export type UserRepo = {
   id: number;
   name: string;
   repoId: number;
-  fullName: string;
-  private: boolean;
-  htmlUrl: string;
+  full_name: string;
+  private_: boolean;
+  html_url: string;
   description: string;
   userId: number;
   language: string;
-  updatedAt: string;
-  defaultBranch: string;
+  updated_at: string;
+  default_branch: string;
+  owner: string;
+  targetdomain?: string;
+  globalInstruction?: string;
 };
 
 function WorkspaceBody() {
@@ -102,7 +105,7 @@ function WorkspaceBody() {
           <CardContent>
             {userRepoList.length === 0
               ? <EmptyWorkspace />
-              : <UserRepoList repoList={userRepoList} />}
+              : <UserRepoList repoList={userRepoList} onReload={() => GetUserAddedRepoList()} />}
           </CardContent>
         </Card>
 

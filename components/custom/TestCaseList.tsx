@@ -2,12 +2,13 @@ import React, { useState } from 'react'
 import { TestCase } from './UserRepoList';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { Play, RefreshCcw, SettingsIcon } from 'lucide-react';
+import { Play, RefreshCcw } from 'lucide-react';
 import { Button } from '../ui/button';
+import TestCaseSettingDialog from './TestCaseSettingDialog';
 
 type Props = {
   testCases: TestCase[];
-  onReload: (repoId: number) => void;
+  onReload: (repoId: number) => any;
 };
 
 function TestCaseList({ testCases, onReload }: Props) {
@@ -46,9 +47,7 @@ function TestCaseList({ testCases, onReload }: Props) {
             <div className='gap-4 flex items-center'>
               <Badge variant={"secondary"}>{testCase?.type}</Badge>
               <Badge variant={"secondary"}>{testCase.status ?? "Pending"}</Badge>
-              <Button size={'icon'} variant={'outline'}>
-                <SettingsIcon className='h-4 w-4' />
-              </Button>
+              <TestCaseSettingDialog testCase={testCase} onReload={onReload} />
             </div>
           </div>
         ))}

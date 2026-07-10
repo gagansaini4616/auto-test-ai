@@ -21,6 +21,8 @@ export const repositories = pgTable("repositories", {
   owner: text("owner").notNull(),
   language: text("language"),
   default_branch: text("default_branch"),
+  targetdomain: varchar("target_domain").default('https://localhost:3000'),
+  globalInstruction: text("global_instruction"),
   })
 
 export const TestCasesTable = pgTable("test_cases", {
@@ -44,7 +46,6 @@ export const TestCasesTable = pgTable("test_cases", {
   targetFiles: jsonb("target_files").$type<string[]>().default([]),
   expectedResult: text("expected_result"),
 
-  // Later you can update these fields
   browserbaseScript: text("browserbase_script"),
   status: varchar("status", { length: 100 }).default("generated"),
 
