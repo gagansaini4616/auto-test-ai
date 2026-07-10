@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
         targetdomain,
         globalInstruction,
       })
-      .where(eq(repositories.repoId, repoId))
+      .where(eq(repositories.id, repoId))
       .returning();
 
     if (result.length === 0) {
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result[0]);
   } catch (error) {
-    console.error("POST /api/repositories/settings failed:", error);
+    console.error("POST /api/user-repo/settings failed:", error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to update repository settings" },
       { status: 500 }

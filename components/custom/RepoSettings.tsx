@@ -34,6 +34,8 @@ function RepoSettings({ repo, onReload }: Props) {
   };
 
   const saveConfig = async () => {
+    console.log("repo object:", repo);
+    console.log("Saving config for repo.id:", repo.id);
     setSaving(true);
     try {
       const result = await axios.post("/api/user-repo/settings", {

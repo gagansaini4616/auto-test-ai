@@ -229,6 +229,7 @@ function UserRepoList({ repoList, onReload }: props) {
                     <TestCaseList
                       testCases={relevantTestCases}
                       onReload={(repoId: number) => GetTestCases(repoId)}
+                      baseUrl={repo.targetdomain}
                     />
                   ) : (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border rounded-xl p-4 bg-gray-50">
